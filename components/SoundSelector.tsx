@@ -1,6 +1,7 @@
 "use client";
 
 import { SOUND_PROFILES, SoundProfile } from "@/lib/soundProfiles";
+import { cn } from "@/lib/utils";
 
 interface SoundSelectorProps {
   selected: SoundProfile;
@@ -9,24 +10,30 @@ interface SoundSelectorProps {
 
 export function SoundSelector({ selected, onChange }: SoundSelectorProps) {
   return (
-    <div className="flex flex-wrap gap-3 justify-center">
+    <div className="flex gap-1.5 overflow-x-auto pb-0.5 scrollbar-none snap-x">
       {SOUND_PROFILES.map((profile) => {
         const isActive = profile.id === selected.id;
         return (
           <button
             key={profile.id}
             onClick={() => onChange(profile)}
-            className={`
-              flex flex-col items-center gap-1 px-4 py-3 rounded-lg border transition-all duration-150 min-w-[90px]
-              ${isActive
-                ? "border-accent bg-accent/10 text-accent"
-                : "border-zinc-700 bg-zinc-800/50 text-zinc-400 hover:border-zinc-500 hover:text-zinc-200"
-              }
-            `}
+            className={cn(
+              "flex flex-col items-start gap-0.5 px-3.5 py-2.5 rounded-lg border shrink-0 snap-start transition-all duration-150 text-left",
+              isActive
+                ? "border-primary/60 bg-primary/10 text-primary"
+                : "border-border bg-card text-muted-foreground hover:border-border/80 hover:text-foreground hover:bg-secondary"
+            )}
           >
-            <span className="text-2xl">{profile.icon}</span>
-            <span className="text-xs font-medium leading-tight text-center">{profile.name}</span>
-            <span className={`text-[10px] ${isActive ? "text-accent/70" : "text-zinc-500"}`}>
+            <span className={cn(
+              "text-sm font-semibold font-mono leading-tight whitespace-nowrap",
+              isActive ? "text-primary" : "text-foreground"
+            )}>
+              {profile.name}
+            </span>
+            <span className={cn(
+              "text-[10px] uppercase tracking-widest leading-none",
+              isActive ? "text-primary/70" : "text-muted-foreground"
+            )}>
               {profile.description}
             </span>
           </button>

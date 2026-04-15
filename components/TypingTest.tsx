@@ -9,6 +9,8 @@ import { ResultsCard } from "./ResultsCard";
 import { useTypingTest, TestMode } from "@/hooks/useTypingTest";
 import { useSoundEngine } from "@/hooks/useSoundEngine";
 import { SOUND_PROFILES, SoundProfile } from "@/lib/soundProfiles";
+import { Separator } from "@/components/ui/separator";
+import { cn } from "@/lib/utils";
 
 export function TypingTest() {
   const [soundProfile, setSoundProfile] = useState<SoundProfile>(SOUND_PROFILES[0]);
@@ -33,27 +35,20 @@ export function TypingTest() {
 
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Focus container on mount
   useEffect(() => {
     containerRef.current?.focus();
   }, []);
 
-  // Re-focus after reset
   useEffect(() => {
     if (status === "idle") {
       containerRef.current?.focus();
     }
   }, [status]);
 
-  const handleModeChange = useCallback((newMode: TestMode) => {
-    setMode(newMode);
-  }, []);
-
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
       if (status === "finished") return;
 
-      // Allow tab to reset
       if (e.key === "Tab") {
         e.preventDefault();
         resetTest();
@@ -65,7 +60,6 @@ export function TypingTest() {
         return;
       }
 
-      // Only accept single printable characters
       if (e.key.length !== 1 || e.ctrlKey || e.altKey || e.metaKey) return;
 
       const outcome = onKeyPress(e.key);
@@ -79,23 +73,29 @@ export function TypingTest() {
   );
 
   return (
-    <div className="w-full max-w-3xl mx-auto flex flex-col gap-8">
+    <div className="w-full max-w-3xl mx-auto flex flex-col gap-6 sm:gap-8">
       {/* Sound selector */}
-      <section>
-        <p className="text-xs text-zinc-500 uppercase tracking-widest text-center mb-3">Sound Theme</p>
+      <section className="flex flex-col gap-2.5">
+        <p className="text-[10px] text-muted-foreground/60 uppercase tracking-widest font-mono">
+          Sound Theme
+        </p>
         <SoundSelector selected={soundProfile} onChange={setSoundProfile} />
       </section>
 
+      <Separator className="bg-border" />
+
       {/* Mode selector */}
-      <ModeSelector
-        mode={mode}
-        timeLimitSeconds={timeLimitSeconds}
-        wordCount={wordCount}
-        onModeChange={handleModeChange}
-        onTimeLimitChange={setTimeLimitSeconds}
-        onWordCountChange={setWordCount}
-        disabled={status === "running"}
-      />
+      <div className="flex justify-start">
+        <ModeSelector
+          mode={mode}
+          timeLimitSeconds={timeLimitSeconds}
+          wordCount={wordCount}
+          onModeChange={setMode}
+          onTimeLimitChange={setTimeLimitSeconds}
+          onWordCountChange={setWordCount}
+          disabled={status === "running"}
+        />
+      </div>
 
       {/* Test area */}
       {status !== "finished" ? (
@@ -103,10 +103,9 @@ export function TypingTest() {
           ref={containerRef}
           tabIndex={0}
           onKeyDown={handleKeyDown}
-          className="outline-none group"
+          className="outline-none"
           aria-label="Typing test area. Start typing to begin."
         >
-          {/* Stats */}
           <StatsBar
             mode={mode}
             status={status}
@@ -116,24 +115,24 @@ export function TypingTest() {
             totalChars={chars.length}
           />
 
-          {/* Text display */}
           <div
-            className={`
-              mt-6 px-4 py-4 rounded-xl border transition-colors duration-200 cursor-text
-              ${status === "idle"
-                ? "border-zinc-700 group-focus:border-zinc-500"
-                : "border-zinc-700"
-              }
-            `}
+            className={cn(
+              "mt-4 sm:mt-5 px-4 sm:px-6 py-4 sm:py-5 rounded-xl border cursor-text transition-colors duration-200",
+              "focus-within:border-primary/20",
+              status === "idle" ? "border-border" : "border-border"
+            )}
             onClick={() => containerRef.current?.focus()}
           >
             <TestDisplay chars={chars} currentIndex={currentIndex} quote={quote} />
           </div>
 
-          {/* Hint */}
           {status === "idle" && (
-            <p className="text-center text-xs text-zinc-600 mt-3">
-              Click above and start typing &nbsp;·&nbsp; <kbd className="px-1 py-0.5 bg-zinc-800 rounded text-zinc-400">Tab</kbd> to reset
+            <p className="text-xs text-muted-foreground/50 mt-3 font-mono">
+              start typing &nbsp;·&nbsp;{" "}
+              <kbd className="px-1.5 py-0.5 bg-secondary border border-border rounded text-muted-foreground text-[10px]">
+                tab
+              </kbd>{" "}
+              to reset
             </p>
           )}
         </div>

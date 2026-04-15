@@ -61,12 +61,24 @@ export function useTypingTest({ mode, timeLimitSeconds = 60, wordCount = 25 }: U
       const words = getRandomWords(wordCount);
       setChars(buildChars(words.join(" ")));
     } else {
-      // timed — generate a large pool of words
+      // timed — start with 150 words; more are appended as the user types
       setQuote(null);
-      const words = getRandomWords(200);
+      const words = getRandomWords(150);
       setChars(buildChars(words.join(" ")));
     }
   }, [mode, timeLimitSeconds, wordCount, buildChars]);
+
+  // Append more words when within 80 chars of the end (timed mode only)
+  useEffect(() => {
+    if (mode !== "timed" || status !== "running") return;
+    if (chars.length - currentIndex < 80) {
+      const extra = getRandomWords(80);
+      setChars((prev) => [
+        ...prev,
+        ...buildChars(" " + extra.join(" ")),
+      ]);
+    }
+  }, [currentIndex, chars.length, mode, status, buildChars]);
 
   useEffect(() => {
     initTest();
@@ -108,6 +120,54 @@ export function useTypingTest({ mode, timeLimitSeconds = 60, wordCount = 25 }: U
     if (currentIndex >= chars.length) return "ignored";
 
     const expected = chars[currentIndex].char;
+
+    // Space: always jump to the start of the next word.
+    // Any untyped chars in the current word are counted as incorrect.
+    if (key === " ") {
+      // Find the next space at or after currentIndex, then land one past it.
+      let i = currentIndex;
+      // If already on a space, just advance past it (normal correct behaviour).
+      if (expected === " ") {
+        correctCharsRef.current++;
+        setChars((prev) => {
+          const next = [...prev];
+          next[i] = { ...next[i], status: "correct" };
+          return next;
+        });
+        const nextIndex = i + 1;
+        setCurrentIndex(nextIndex);
+        if ((mode === "words" || mode === "quote") && nextIndex >= chars.length) {
+          const elapsed = startTimeRef.current ? (Date.now() - startTimeRef.current) / 1000 : 0;
+          finishTest(elapsed);
+        }
+        return "correct";
+      }
+      // Mid-word: mark remaining chars up to (and including) the next space as incorrect,
+      // then land on the first char of the next word.
+      let nextWordStart = i;
+      while (nextWordStart < chars.length && chars[nextWordStart].char !== " ") {
+        nextWordStart++;
+      }
+      // nextWordStart now points at the space (or end of chars)
+      const skipped = nextWordStart - i;
+      if (skipped > 0) incorrectCharsRef.current += skipped;
+      setChars((prev) => {
+        const next = [...prev];
+        for (let j = i; j < nextWordStart; j++) {
+          next[j] = { ...next[j], status: "incorrect" };
+        }
+        return next;
+      });
+      // Skip past the space too
+      const landIndex = nextWordStart + 1;
+      setCurrentIndex(Math.min(landIndex, chars.length));
+      if ((mode === "words" || mode === "quote") && landIndex >= chars.length) {
+        const elapsed = startTimeRef.current ? (Date.now() - startTimeRef.current) / 1000 : 0;
+        finishTest(elapsed);
+      }
+      return "incorrect";
+    }
+
     const isCorrect = key === expected;
 
     if (isCorrect) {

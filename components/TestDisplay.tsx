@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
 import { CharState } from "@/hooks/useTypingTest";
 
 interface TestDisplayProps {
@@ -11,45 +11,79 @@ interface TestDisplayProps {
 
 export function TestDisplay({ chars, currentIndex, quote }: TestDisplayProps) {
   const caretRef = useRef<HTMLSpanElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const textRef = useRef<HTMLDivElement>(null);
+  const lineHeightRef = useRef(48);
+  // Which visual line is at the top of the viewport (0-indexed, in absolute line numbers)
+  const visibleTopLineRef = useRef(0);
+  const [translateY, setTranslateY] = useState(0);
+  const [shouldAnimate, setShouldAnimate] = useState(false);
+
+  // Measure the real rendered line height from the DOM
+  useEffect(() => {
+    if (!textRef.current) return;
+    const lh = parseFloat(window.getComputedStyle(textRef.current).lineHeight);
+    if (!isNaN(lh) && lh > 0) lineHeightRef.current = lh;
+  }, [chars.length]);
 
   useEffect(() => {
-    if (caretRef.current && containerRef.current) {
-      const caretEl = caretRef.current;
-      const container = containerRef.current;
-      const caretTop = caretEl.offsetTop;
-      const caretHeight = caretEl.offsetHeight;
-      const containerScroll = container.scrollTop;
-      const containerHeight = container.offsetHeight;
+    if (currentIndex === 0) {
+      // Reset: snap back to top instantly
+      visibleTopLineRef.current = 0;
+      setShouldAnimate(false);
+      setTranslateY(0);
+      return;
+    }
 
-      if (caretTop + caretHeight > containerScroll + containerHeight - 20) {
-        container.scrollTop = caretTop - containerHeight / 2;
-      }
+    if (!caretRef.current) return;
+    const lh = lineHeightRef.current;
+    if (lh <= 0) return;
+
+    // The caret is `position:absolute` inside a `position:relative` char span.
+    // caretRef.offsetTop is relative to that char span (~3px), NOT the text container.
+    // We need the char span's offsetTop, which is relative to the outer container.
+    const charSpan = caretRef.current.parentElement;
+    if (!charSpan) return;
+    const caretTop = charSpan.offsetTop;
+    const caretLine = Math.round(caretTop / lh); // absolute line index of caret
+
+    // Slide up only when caret would land on the 3rd visible row (index 2 relative to top).
+    // After sliding, caret lands on the 2nd visible row with one completed row above it.
+    if (caretLine >= visibleTopLineRef.current + 2) {
+      visibleTopLineRef.current = caretLine - 1;
+      setShouldAnimate(true);
+      setTranslateY(visibleTopLineRef.current * lh);
     }
   }, [currentIndex]);
 
   return (
     <div
-      ref={containerRef}
-      className="relative h-36 overflow-hidden select-none"
-      style={{ maskImage: "linear-gradient(to bottom, transparent 0%, black 10%, black 85%, transparent 100%)" }}
+      className="relative overflow-hidden select-none"
+      style={{ height: "9rem" }}
     >
-      <div className="font-mono text-2xl leading-[3rem] tracking-wide">
+      <div
+        ref={textRef}
+        className="font-mono text-lg sm:text-xl leading-[3rem] tracking-wide"
+        style={{
+          transform: `translateY(-${translateY}px)`,
+          transition: shouldAnimate ? "transform 0.18s ease" : "none",
+          willChange: "transform",
+        }}
+      >
         {chars.map((c, i) => {
           const isCaret = i === currentIndex;
           const colorClass =
             c.status === "correct"
-              ? "text-white"
+              ? "text-foreground"
               : c.status === "incorrect"
-              ? "text-red-400"
-              : "text-zinc-500";
+              ? "text-destructive"
+              : "text-muted-foreground/40";
 
           return (
             <span key={i} className="relative inline-block">
               {isCaret && (
                 <span
                   ref={caretRef}
-                  className="absolute -left-0.5 top-0 h-full w-0.5 bg-accent animate-caret-blink"
+                  className="absolute -left-0.5 top-[0.2rem] bottom-[0.2rem] w-0.5 bg-primary animate-caret-blink rounded-full"
                 />
               )}
               <span className={`${colorClass} transition-colors duration-75`}>
@@ -58,13 +92,18 @@ export function TestDisplay({ chars, currentIndex, quote }: TestDisplayProps) {
             </span>
           );
         })}
-        {/* Caret at end */}
         {currentIndex >= chars.length && (
-          <span ref={caretRef} className="inline-block w-0.5 h-8 bg-accent animate-caret-blink align-middle" />
+          <span
+            ref={caretRef}
+            className="inline-block w-0.5 h-7 bg-primary animate-caret-blink align-middle rounded-full"
+          />
         )}
       </div>
+
       {quote && (
-        <p className="mt-2 text-right text-xs text-zinc-600 font-mono">— {quote.author}</p>
+        <p className="absolute bottom-1 right-0 z-20 text-[10px] text-muted-foreground/40 font-mono">
+          — {quote.author}
+        </p>
       )}
     </div>
   );

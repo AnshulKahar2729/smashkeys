@@ -1,6 +1,10 @@
 "use client";
 
+import { Fragment } from "react";
 import { TestMode } from "@/hooks/useTypingTest";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { cn } from "@/lib/utils";
 
 interface ModeSelectorProps {
   mode: TestMode;
@@ -24,75 +28,74 @@ export function ModeSelector({
   onWordCountChange,
   disabled,
 }: ModeSelectorProps) {
-  const modeLabel = (m: TestMode) => {
-    if (m === "timed") return "Time";
-    if (m === "words") return "Words";
-    return "Quote";
-  };
-
   return (
-    <div className="flex items-center gap-2 flex-wrap justify-center">
+    <div className="flex items-center gap-1 flex-wrap bg-secondary rounded-lg p-1 overflow-x-auto scrollbar-none">
       {/* Mode tabs */}
-      <div className="flex bg-zinc-800 rounded-lg p-0.5 gap-0.5">
-        {(["timed", "words", "quote"] as TestMode[]).map((m) => (
-          <button
-            key={m}
+      {(["timed", "words", "quote"] as TestMode[]).map((m, i) => (
+        <Fragment key={m}>
+          {i > 0 && <Separator orientation="vertical" className="h-5 bg-border" />}
+          <Button
+            variant="ghost"
+            size="sm"
             disabled={disabled}
             onClick={() => onModeChange(m)}
-            className={`
-              px-4 py-1.5 rounded-md text-sm font-medium transition-all
-              ${mode === m
-                ? "bg-zinc-700 text-white"
-                : "text-zinc-400 hover:text-zinc-200 disabled:opacity-40"
-              }
-            `}
+            className={cn(
+              "font-mono text-xs px-3 h-7 rounded-md transition-all",
+              mode === m
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground hover:bg-transparent"
+            )}
           >
-            {modeLabel(m)}
-          </button>
-        ))}
-      </div>
+            {m === "timed" ? "time" : m === "words" ? "words" : "quote"}
+          </Button>
+        </Fragment>
+      ))}
 
       {/* Sub-options */}
       {mode === "timed" && (
-        <div className="flex bg-zinc-800 rounded-lg p-0.5 gap-0.5">
+        <>
+          <Separator orientation="vertical" className="h-5 bg-border mx-1" />
           {TIME_OPTIONS.map((t) => (
-            <button
+            <Button
               key={t}
+              variant="ghost"
+              size="sm"
               disabled={disabled}
               onClick={() => onTimeLimitChange(t)}
-              className={`
-                px-3 py-1.5 rounded-md text-sm transition-all
-                ${timeLimitSeconds === t
-                  ? "bg-accent text-zinc-900 font-semibold"
-                  : "text-zinc-400 hover:text-zinc-200 disabled:opacity-40"
-                }
-              `}
+              className={cn(
+                "font-mono text-xs px-3 h-7 rounded-md transition-all",
+                timeLimitSeconds === t
+                  ? "text-primary font-semibold hover:text-primary"
+                  : "text-muted-foreground hover:text-foreground hover:bg-transparent"
+              )}
             >
-              {t}s
-            </button>
+              {t}
+            </Button>
           ))}
-        </div>
+        </>
       )}
 
       {mode === "words" && (
-        <div className="flex bg-zinc-800 rounded-lg p-0.5 gap-0.5">
+        <>
+          <Separator orientation="vertical" className="h-5 bg-border mx-1" />
           {WORD_OPTIONS.map((w) => (
-            <button
+            <Button
               key={w}
+              variant="ghost"
+              size="sm"
               disabled={disabled}
               onClick={() => onWordCountChange(w)}
-              className={`
-                px-3 py-1.5 rounded-md text-sm transition-all
-                ${wordCount === w
-                  ? "bg-accent text-zinc-900 font-semibold"
-                  : "text-zinc-400 hover:text-zinc-200 disabled:opacity-40"
-                }
-              `}
+              className={cn(
+                "font-mono text-xs px-3 h-7 rounded-md transition-all",
+                wordCount === w
+                  ? "text-primary font-semibold hover:text-primary"
+                  : "text-muted-foreground hover:text-foreground hover:bg-transparent"
+              )}
             >
               {w}
-            </button>
+            </Button>
           ))}
-        </div>
+        </>
       )}
     </div>
   );

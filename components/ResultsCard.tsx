@@ -1,6 +1,10 @@
 "use client";
 
 import { TestResult } from "@/hooks/useTypingTest";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { RotateCcw } from "lucide-react";
 
 interface ResultsCardProps {
   result: TestResult;
@@ -11,44 +15,44 @@ export function ResultsCard({ result, onReset }: ResultsCardProps) {
   const { wpm, accuracy, correctChars, incorrectChars, elapsedSeconds } = result;
 
   const stats = [
-    { label: "wpm", value: wpm, highlight: true },
-    { label: "accuracy", value: `${accuracy}%`, highlight: false },
-    { label: "correct", value: correctChars, highlight: false },
-    { label: "incorrect", value: incorrectChars, highlight: false },
-    { label: "time", value: `${Math.round(elapsedSeconds)}s`, highlight: false },
+    { label: "accuracy", value: `${accuracy}%` },
+    { label: "correct", value: correctChars },
+    { label: "incorrect", value: incorrectChars },
+    { label: "time", value: `${Math.round(elapsedSeconds)}s` },
   ];
 
   return (
-    <div className="flex flex-col items-center gap-8">
+    <div className="flex flex-col items-center gap-5 sm:gap-6 w-full">
       {/* Big WPM */}
       <div className="text-center">
-        <div className="text-8xl font-bold text-accent font-mono tabular-nums">{wpm}</div>
-        <div className="text-zinc-400 text-sm uppercase tracking-widest mt-1">words per minute</div>
+        <div className="text-7xl sm:text-8xl font-bold text-primary font-mono tabular-nums leading-none">{wpm}</div>
+        <div className="text-muted-foreground text-[10px] uppercase tracking-widest mt-2">words per minute</div>
       </div>
 
-      {/* Stats grid */}
-      <div className="grid grid-cols-4 gap-6 w-full max-w-lg">
-        {stats.slice(1).map(({ label, value }) => (
-          <div key={label} className="flex flex-col items-center gap-1">
-            <span className="text-2xl font-bold text-white font-mono">{value}</span>
-            <span className="text-xs text-zinc-500 uppercase tracking-wider">{label}</span>
+      {/* Stats card */}
+      <Card className="w-full border-border bg-card">
+        <CardContent className="py-4 sm:py-5 px-4">
+          <div className="grid grid-cols-4 divide-x divide-border">
+            {stats.map(({ label, value }) => (
+              <div key={label} className="flex flex-col items-center gap-1 px-2 sm:px-3">
+                <span className="text-lg sm:text-xl font-bold text-foreground font-mono tabular-nums">{value}</span>
+                <span className="text-[9px] sm:text-[10px] text-muted-foreground uppercase tracking-wider">{label}</span>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        </CardContent>
+      </Card>
 
-      {/* Retry button */}
-      <button
-        onClick={onReset}
-        className="mt-2 px-8 py-3 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium transition-colors flex items-center gap-2 group"
-      >
-        <svg
-          className="w-4 h-4 group-hover:rotate-180 transition-transform duration-300"
-          fill="none" stroke="currentColor" viewBox="0 0 24 24"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-        </svg>
+      <Separator className="bg-border w-16" />
+
+      <Button onClick={onReset} variant="secondary" className="gap-2 font-mono text-sm">
+        <RotateCcw className="w-3.5 h-3.5" />
         Try Again
-      </button>
+      </Button>
+
+      <p className="text-[10px] text-muted-foreground/50 font-mono">
+        or press <kbd className="px-1.5 py-0.5 bg-secondary border border-border rounded">tab</kbd>
+      </p>
     </div>
   );
 }
